@@ -1,6 +1,11 @@
- *.iml
+# Gradle files
 .gradle
+/build
+
+# Intellij
+ *.iml
 /local.properties
+/.idea
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -8,8 +13,21 @@
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+
+# Generated files
+bin/
+gen/
+out/
+
+# Android Studio Capture folder
 /captures
+
+# External native build folder
 .externalNativeBuild
 .cxx
+
+# Vesion Control
+vcs.xml
+
+# Local configuration file (sdk path, etc)
 local.properties

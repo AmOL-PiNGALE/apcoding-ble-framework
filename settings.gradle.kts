@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "APCoding-BLE-Framework"
 include(":app")
+include(":framework")

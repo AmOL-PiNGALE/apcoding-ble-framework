@@ -7,9 +7,20 @@
 
 package com.apcoding.ble.framework.api
 
+import com.apcoding.ble.framework.bluetooth.BleAdapterState
+import com.apcoding.ble.framework.bluetooth.models.BleScanResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 interface BleConnectionCoordinator {
-    suspend fun startScan(serviceUUIDs: List<String>, timeout: Duration)
-    suspend fun stopScan()
+    val adapterState: StateFlow<BleAdapterState>
+
+    fun startScan(
+        serviceUUIDs: List<String> = emptyList(),
+        timeout: Duration = 10.seconds,
+    ): Flow<BleScanResult>
+
+    fun stopScan()
 }

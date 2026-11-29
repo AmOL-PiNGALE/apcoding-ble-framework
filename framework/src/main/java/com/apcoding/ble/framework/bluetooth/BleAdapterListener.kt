@@ -1,0 +1,71 @@
+/*
+ * Created by AmOL-PiNGALE on 29/11/26, 1:06 pm
+ *
+ * Copyright (c) 2026 APCoding
+ * All rights reserved.
+ */
+
+package com.apcoding.ble.framework.bluetooth
+
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Listens for system Bluetooth adapter state changes and exposes them as a [StateFlow].
+ *
+ * Call [register] once (e.g. when the framework is initialised) and [unregister] when the
+ * framework is torn down to avoid leaking the [BroadcastReceiver].
+ */
+internal class BleAdapterListener(private val context: Context) {
+
+    private val _adapterState = MutableStateFlow(currentAdapterState())
+    /** Emits the current [BleAdapterState] and every subsequent change. */
+    val adapterState: StateFlow<BleAdapterState> = _adapterState.asStateFlow()
+
+    private val adapterStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+
+            val state = intent.getIntExtra(
+                BluetoothAdapter.EXTRA_STATE,
+                BluetoothAdapter.ERROR,
+            )
+            _adapterState.value = state.toBleAdapterState()
+        }
+    }
+
+    /** Registers the receiver. Must be paired with an [unregister] call. */
+    fun register() {
+        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
+        context.registerReceiver(adapterStateReceiver, filter)
+    }
+
+    /** Unregisters the receiver. Safe to call even if [register] was never called. */
+    fun unregister() {
+        runCatching { context.unregisterReceiver(adapterStateReceiver) }
+    }
+
+    // ---------------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------------
+
+    private fun currentAdapterState(): BleAdapterState {
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        return adapter?.state?.toBleAdapterState() ?: BleAdapterState.Unavailable
+    }
+
+    private fun Int.toBleAdapterState(): BleAdapterState = when (this) {
+        BluetoothAdapter.STATE_ON -> BleAdapterState.On
+        BluetoothAdapter.STATE_OFF -> BleAdapterState.Off
+        BluetoothAdapter.STATE_TURNING_ON -> BleAdapterState.TurningOn
+        BluetoothAdapter.STATE_TURNING_OFF -> BleAdapterState.TurningOff
+        else -> BleAdapterState.Unavailable
+    }
+}

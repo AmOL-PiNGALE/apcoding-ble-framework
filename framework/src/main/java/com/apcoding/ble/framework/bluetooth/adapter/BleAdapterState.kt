@@ -1,11 +1,11 @@
 /*
- * Created by AmOL-PiNGALE on 29/11/26, 1:10 pm
+ * Created by AmOL-PiNGALE on 29/11/26, 6:23 pm
  *
  * Copyright (c) 2026 APCoding
  * All rights reserved.
  */
 
-package com.apcoding.ble.framework.bluetooth
+package com.apcoding.ble.framework.bluetooth.adapter
 
 /** Represents the current state of the device's Bluetooth adapter. */
 enum class BleAdapterState {

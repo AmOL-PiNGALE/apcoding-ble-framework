@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.callbackFlow
 internal class BlePeripheralImpl(
     private val context: Context,
     override val deviceId: String,
-    private val bluetoothAdapter: BluetoothAdapter?,
+    private val bluetoothAdapter: BluetoothAdapter?
 ) : BlePeripheral {
 
     private val permissionChecker = BlePermissionChecker(context)
@@ -94,9 +94,11 @@ internal class BlePeripheralImpl(
                             trySend(BleConnectionResult.Error(deviceId, error))
                         }
                     }
+
                     BluetoothProfile.STATE_DISCONNECTING -> {
                         trySend(BleConnectionResult.Disconnecting(deviceId))
                     }
+
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         Log.d(TAG, "Disconnected from $deviceId")
                         closeGattInternal()

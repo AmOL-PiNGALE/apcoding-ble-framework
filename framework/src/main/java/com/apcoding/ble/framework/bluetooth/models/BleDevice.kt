@@ -31,7 +31,7 @@ data class BleDevice(
     val manufacturerData: Map<Int, ByteArray> = emptyMap(),
     val isConnectable: Boolean = true,
     val timestampNanos: Long = 0L,
-    val rawScanRecord: ByteArray? = null,
+    val rawScanRecord: ByteArray? = null
 ) {
     /**
      * User-friendly display name, returning [name] if available and non-blank,

@@ -16,12 +16,12 @@ import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
 import com.apcoding.ble.framework.bluetooth.scanner.BleScanner
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flowOf
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 class BleConnectionManager(private val context: Context) {
 
@@ -46,15 +46,14 @@ class BleConnectionManager(private val context: Context) {
         bleAdapterListener.unregister()
     }
 
-    fun startScan(
-        serviceUUIDs: List<String> = emptyList(),
-        timeout: Duration = 10.seconds,
-    ): Flow<BleScanResult> {
+    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 10.seconds): Flow<BleScanResult> {
         when (adapterState.value) {
             BleAdapterState.Unavailable -> return flowOf(BleScanResult.ScanError(BleError.BluetoothUnavailable))
+
             BleAdapterState.Off, BleAdapterState.TurningOn, BleAdapterState.TurningOff -> {
                 return flowOf(BleScanResult.ScanError(BleError.BluetoothDisabled))
             }
+
             BleAdapterState.On -> { /* proceed */ }
         }
         return bleScanner.startScan(serviceUUIDs, timeout)
@@ -64,15 +63,16 @@ class BleConnectionManager(private val context: Context) {
         bleScanner.stopScan()
     }
 
-    fun connect(
-        deviceId: String,
-        autoConnect: Boolean = false,
-    ): Flow<BleConnectionResult> {
+    fun connect(deviceId: String, autoConnect: Boolean = false): Flow<BleConnectionResult> {
         when (adapterState.value) {
-            BleAdapterState.Unavailable -> return flowOf(BleConnectionResult.Error(deviceId, BleError.BluetoothUnavailable))
+            BleAdapterState.Unavailable -> return flowOf(
+                BleConnectionResult.Error(deviceId, BleError.BluetoothUnavailable)
+            )
+
             BleAdapterState.Off, BleAdapterState.TurningOn, BleAdapterState.TurningOff -> {
                 return flowOf(BleConnectionResult.Error(deviceId, BleError.BluetoothDisabled))
             }
+
             BleAdapterState.On -> { /* proceed */ }
         }
 

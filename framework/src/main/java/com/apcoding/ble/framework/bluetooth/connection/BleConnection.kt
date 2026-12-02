@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
 class BleConnection(
     private val context: Context,
     val deviceId: String,
-    private val bluetoothAdapter: BluetoothAdapter?,
+    private val bluetoothAdapter: BluetoothAdapter?
 ) {
 
     private val peripheral: BlePeripheral = BlePeripheralImpl(context, deviceId, bluetoothAdapter)
@@ -35,9 +35,7 @@ class BleConnection(
      * @param autoConnect Whether to directly connect (false) or automatically connect when device becomes available (true).
      * @return A [Flow] emitting connection lifecycle events.
      */
-    fun connect(autoConnect: Boolean = false): Flow<BleConnectionResult> {
-        return peripheral.connectGatt(autoConnect)
-    }
+    fun connect(autoConnect: Boolean = false): Flow<BleConnectionResult> = peripheral.connectGatt(autoConnect)
 
     /**
      * Disconnects and terminates the connection to the peripheral device.

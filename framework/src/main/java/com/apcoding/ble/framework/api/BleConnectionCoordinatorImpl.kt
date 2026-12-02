@@ -15,9 +15,9 @@ import com.apcoding.ble.framework.bluetooth.adapter.BleAdapterState
 import com.apcoding.ble.framework.bluetooth.connection.BleConnectionManager
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.time.Duration
 
 /**
  * Internal implementation of [BleConnectionCoordinator] that self-registers against
@@ -58,17 +58,15 @@ internal class BleConnectionCoordinatorImpl(context: Context) :
     // Public API
     // ---------------------------------------------------------------------------
 
-    override fun startScan(serviceUUIDs: List<String>, timeout: Duration): Flow<BleScanResult> {
-        return bleConnectionManager.startScan(serviceUUIDs, timeout)
-    }
+    override fun startScan(serviceUUIDs: List<String>, timeout: Duration): Flow<BleScanResult> =
+        bleConnectionManager.startScan(serviceUUIDs, timeout)
 
     override fun stopScan() {
         bleConnectionManager.stopScan()
     }
 
-    override fun connect(deviceId: String, autoConnect: Boolean): Flow<BleConnectionResult> {
-        return bleConnectionManager.connect(deviceId, autoConnect)
-    }
+    override fun connect(deviceId: String, autoConnect: Boolean): Flow<BleConnectionResult> =
+        bleConnectionManager.connect(deviceId, autoConnect)
 
     override fun disconnect(deviceId: String) {
         bleConnectionManager.disconnect(deviceId)

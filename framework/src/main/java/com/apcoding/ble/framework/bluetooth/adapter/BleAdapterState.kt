@@ -22,5 +22,5 @@ enum class BleAdapterState {
     TurningOff,
 
     /** The device does not have a Bluetooth adapter, or the state is unknown. */
-    Unavailable,
+    Unavailable
 }

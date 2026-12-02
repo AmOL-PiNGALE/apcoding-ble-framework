@@ -21,5 +21,5 @@ enum class BleConnectionState {
     Connected,
 
     /** Disconnection in progress. */
-    Disconnecting,
+    Disconnecting
 }

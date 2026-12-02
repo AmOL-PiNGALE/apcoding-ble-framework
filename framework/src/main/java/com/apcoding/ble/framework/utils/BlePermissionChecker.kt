@@ -26,22 +26,20 @@ class BlePermissionChecker(private val context: Context) {
      *
      * @return `true` if all required permissions are granted, `false` otherwise.
      */
-    fun checkAllRequiredPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val hasScanPermission = hasBleScanPermission()
-            val hasConnectPermission = hasBleConnectPermission()
+    fun checkAllRequiredPermission(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val hasScanPermission = hasBleScanPermission()
+        val hasConnectPermission = hasBleConnectPermission()
 
-            if (!hasScanPermission) Log.e(TAG, "BLUETOOTH_SCAN permission is not granted")
-            if (!hasConnectPermission) Log.e(TAG, "BLUETOOTH_CONNECT permission is not granted")
+        if (!hasScanPermission) Log.e(TAG, "BLUETOOTH_SCAN permission is not granted")
+        if (!hasConnectPermission) Log.e(TAG, "BLUETOOTH_CONNECT permission is not granted")
 
-            hasScanPermission && hasConnectPermission
-        } else {
-            val hasLocationPermission = hasFineLocationPermission()
+        hasScanPermission && hasConnectPermission
+    } else {
+        val hasLocationPermission = hasFineLocationPermission()
 
-            if (!hasLocationPermission) Log.e(TAG, "ACCESS_FINE_LOCATION permission is not granted")
+        if (!hasLocationPermission) Log.e(TAG, "ACCESS_FINE_LOCATION permission is not granted")
 
-            hasLocationPermission
-        }
+        hasLocationPermission
     }
 
     /**
@@ -50,7 +48,7 @@ class BlePermissionChecker(private val context: Context) {
     @RequiresApi(Build.VERSION_CODES.S)
     private fun hasBleScanPermission(): Boolean = ActivityCompat.checkSelfPermission(
         context,
-        Manifest.permission.BLUETOOTH_SCAN,
+        Manifest.permission.BLUETOOTH_SCAN
     ) == PackageManager.PERMISSION_GRANTED
 
     /**
@@ -59,7 +57,7 @@ class BlePermissionChecker(private val context: Context) {
     @RequiresApi(Build.VERSION_CODES.S)
     private fun hasBleConnectPermission(): Boolean = ActivityCompat.checkSelfPermission(
         context,
-        Manifest.permission.BLUETOOTH_CONNECT,
+        Manifest.permission.BLUETOOTH_CONNECT
     ) == PackageManager.PERMISSION_GRANTED
 
     /**
@@ -67,7 +65,7 @@ class BlePermissionChecker(private val context: Context) {
      */
     private fun hasFineLocationPermission(): Boolean = ActivityCompat.checkSelfPermission(
         context,
-        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_FINE_LOCATION
     ) == PackageManager.PERMISSION_GRANTED
 
     companion object {

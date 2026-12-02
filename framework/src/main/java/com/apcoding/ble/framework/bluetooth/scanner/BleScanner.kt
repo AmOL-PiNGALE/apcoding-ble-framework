@@ -22,6 +22,9 @@ import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleDevice
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
 import com.apcoding.ble.framework.utils.BlePermissionChecker
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,9 +34,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Manages Bluetooth Low Energy (BLE) scanning, reporting discovered devices and scan states.
@@ -64,115 +64,113 @@ class BleScanner(private val context: Context) {
      * @return A [Flow] emitting [BleScanResult] events during the scan session.
      */
     @SuppressLint("MissingPermission")
-    fun startScan(
-        serviceUUIDs: List<String> = emptyList(),
-        timeout: Duration = 10.seconds,
-    ): Flow<BleScanResult> = callbackFlow {
-        if (!permissionChecker.checkAllRequiredPermission()) {
-            val error = BleError.PermissionDenied
-            trySend(BleScanResult.ScanError(error))
-            close()
-            return@callbackFlow
-        }
-
-        val adapter = bluetoothAdapter
-        if (adapter == null) {
-            Log.e(TAG, "Bluetooth adapter is unavailable on this device")
-            val error = BleError.BluetoothUnavailable
-            trySend(BleScanResult.ScanError(error))
-            close()
-            return@callbackFlow
-        }
-
-        if (!adapter.isEnabled) {
-            Log.e(TAG, "Bluetooth is disabled")
-            val error = BleError.BluetoothDisabled
-            trySend(BleScanResult.ScanError(error))
-            close()
-            return@callbackFlow
-        }
-
-        val scanner = adapter.bluetoothLeScanner
-        if (scanner == null) {
-            Log.e(TAG, "BluetoothLeScanner is unavailable")
-            val error = BleError.BluetoothUnavailable
-            trySend(BleScanResult.ScanError(error))
-            close()
-            return@callbackFlow
-        }
-
-        discoveredDevices.clear()
-
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            .build()
-
-        val filters = serviceUUIDs.mapNotNull { uuidString ->
-            try {
-                ScanFilter.Builder()
-                    .setServiceUuid(ParcelUuid.fromString(uuidString))
-                    .build()
-            } catch (e: IllegalArgumentException) {
-                Log.e(TAG, "Invalid service UUID format: $uuidString", e)
-                null
-            }
-        }
-
-        val callback = object : ScanCallback() {
-            override fun onScanResult(callbackType: Int, result: ScanResult?) {
-                result?.let {
-                    val device = parseScanResult(it)
-                    if (device != null) {
-                        discoveredDevices[device.address] = device
-                        val currentList = discoveredDevices.values.toList()
-                        trySend(BleScanResult.DeviceFound(device))
-                        trySend(BleScanResult.DevicesDiscovered(currentList))
-                    }
-                }
-            }
-
-            override fun onBatchScanResults(results: MutableList<ScanResult>?) {
-                results?.forEach { result ->
-                    val device = parseScanResult(result)
-                    if (device != null) {
-                        discoveredDevices[device.address] = device
-                        trySend(BleScanResult.DeviceFound(device))
-                    }
-                }
-                val currentList = discoveredDevices.values.toList()
-                trySend(BleScanResult.DevicesDiscovered(currentList))
-            }
-
-            override fun onScanFailed(errorCode: Int) {
-                val errorMessage = getScanFailedErrorMessage(errorCode)
-                Log.e(TAG, "BLE scan failed: $errorMessage (code: $errorCode)")
-                val error = BleError.ScanFailed(errorMessage)
+    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 10.seconds): Flow<BleScanResult> =
+        callbackFlow {
+            if (!permissionChecker.checkAllRequiredPermission()) {
+                val error = BleError.PermissionDenied
                 trySend(BleScanResult.ScanError(error))
                 close()
+                return@callbackFlow
+            }
+
+            val adapter = bluetoothAdapter
+            if (adapter == null) {
+                Log.e(TAG, "Bluetooth adapter is unavailable on this device")
+                val error = BleError.BluetoothUnavailable
+                trySend(BleScanResult.ScanError(error))
+                close()
+                return@callbackFlow
+            }
+
+            if (!adapter.isEnabled) {
+                Log.e(TAG, "Bluetooth is disabled")
+                val error = BleError.BluetoothDisabled
+                trySend(BleScanResult.ScanError(error))
+                close()
+                return@callbackFlow
+            }
+
+            val scanner = adapter.bluetoothLeScanner
+            if (scanner == null) {
+                Log.e(TAG, "BluetoothLeScanner is unavailable")
+                val error = BleError.BluetoothUnavailable
+                trySend(BleScanResult.ScanError(error))
+                close()
+                return@callbackFlow
+            }
+
+            discoveredDevices.clear()
+
+            val settings = ScanSettings.Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .build()
+
+            val filters = serviceUUIDs.mapNotNull { uuidString ->
+                try {
+                    ScanFilter.Builder()
+                        .setServiceUuid(ParcelUuid.fromString(uuidString))
+                        .build()
+                } catch (e: IllegalArgumentException) {
+                    Log.e(TAG, "Invalid service UUID format: $uuidString", e)
+                    null
+                }
+            }
+
+            val callback = object : ScanCallback() {
+                override fun onScanResult(callbackType: Int, result: ScanResult?) {
+                    result?.let {
+                        val device = parseScanResult(it)
+                        if (device != null) {
+                            discoveredDevices[device.address] = device
+                            val currentList = discoveredDevices.values.toList()
+                            trySend(BleScanResult.DeviceFound(device))
+                            trySend(BleScanResult.DevicesDiscovered(currentList))
+                        }
+                    }
+                }
+
+                override fun onBatchScanResults(results: MutableList<ScanResult>?) {
+                    results?.forEach { result ->
+                        val device = parseScanResult(result)
+                        if (device != null) {
+                            discoveredDevices[device.address] = device
+                            trySend(BleScanResult.DeviceFound(device))
+                        }
+                    }
+                    val currentList = discoveredDevices.values.toList()
+                    trySend(BleScanResult.DevicesDiscovered(currentList))
+                }
+
+                override fun onScanFailed(errorCode: Int) {
+                    val errorMessage = getScanFailedErrorMessage(errorCode)
+                    Log.e(TAG, "BLE scan failed: $errorMessage (code: $errorCode)")
+                    val error = BleError.ScanFailed(errorMessage)
+                    trySend(BleScanResult.ScanError(error))
+                    close()
+                }
+            }
+
+            scanCallback = callback
+
+            try {
+                scanner.startScan(filters.ifEmpty { null }, settings, callback)
+                trySend(BleScanResult.ScanStarted)
+                Log.d(TAG, "BLE scan started successfully")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to start BLE scan", e)
+                val error = BleError.Unknown("Failed to start BLE scan: ${e.message}", e)
+                trySend(BleScanResult.ScanError(error))
+                scanCallback = null
+                close()
+                return@callbackFlow
+            }
+
+            scheduleStopScan(timeout)
+
+            awaitClose {
+                stopScanInternal(::trySend)
             }
         }
-
-        scanCallback = callback
-
-        try {
-            scanner.startScan(filters.ifEmpty { null }, settings, callback)
-            trySend(BleScanResult.ScanStarted)
-            Log.d(TAG, "BLE scan started successfully")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start BLE scan", e)
-            val error = BleError.Unknown("Failed to start BLE scan: ${e.message}", e)
-            trySend(BleScanResult.ScanError(error))
-            scanCallback = null
-            close()
-            return@callbackFlow
-        }
-
-        scheduleStopScan(timeout)
-
-        awaitClose {
-            stopScanInternal(::trySend)
-        }
-    }
 
     /**
      * Schedules the active BLE scan to stop automatically after [timeout].
@@ -250,7 +248,7 @@ class BleScanner(private val context: Context) {
             manufacturerData = manufacturerData,
             isConnectable = isConnectable,
             timestampNanos = timestampNanos,
-            rawScanRecord = scanResult.scanRecord?.bytes,
+            rawScanRecord = scanResult.scanRecord?.bytes
         )
     }
 

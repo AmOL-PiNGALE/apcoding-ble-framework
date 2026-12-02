@@ -20,9 +20,7 @@ object BleFramework {
      * @param context The application or component [Context].
      * @return An initialized [BleConnectionCoordinator] instance.
      */
-    fun create(context: Context): BleConnectionCoordinator {
-        return BleConnectionCoordinatorImpl(
-            context.applicationContext
-        )
-    }
+    fun create(context: Context): BleConnectionCoordinator = BleConnectionCoordinatorImpl(
+        context.applicationContext
+    )
 }

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class BleAdapterListener(private val context: Context) {
 
     private val _adapterState = MutableStateFlow(currentAdapterState())
+
     /** Emits the current [BleAdapterState] and every subsequent change. */
     val adapterState: StateFlow<BleAdapterState> = _adapterState.asStateFlow()
 
@@ -35,7 +36,7 @@ internal class BleAdapterListener(private val context: Context) {
 
             val state = intent.getIntExtra(
                 BluetoothAdapter.EXTRA_STATE,
-                BluetoothAdapter.ERROR,
+                BluetoothAdapter.ERROR
             )
             _adapterState.value = state.toBleAdapterState()
         }

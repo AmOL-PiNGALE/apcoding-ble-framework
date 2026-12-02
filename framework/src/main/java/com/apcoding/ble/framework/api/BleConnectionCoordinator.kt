@@ -10,10 +10,10 @@ package com.apcoding.ble.framework.api
 import com.apcoding.ble.framework.bluetooth.adapter.BleAdapterState
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Main coordinator interface for managing Bluetooth Low Energy (BLE) scanning,
@@ -33,10 +33,7 @@ interface BleConnectionCoordinator {
      * @param timeout Duration after which scanning stops automatically. Default is 10 seconds.
      * @return A [Flow] emitting [BleScanResult] events during the scan session.
      */
-    fun startScan(
-        serviceUUIDs: List<String> = emptyList(),
-        timeout: Duration = 10.seconds,
-    ): Flow<BleScanResult>
+    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 10.seconds): Flow<BleScanResult>
 
     /**
      * Stops the currently active BLE scan manually.
@@ -50,10 +47,7 @@ interface BleConnectionCoordinator {
      * @param autoConnect Whether to connect directly (false) or automatically connect when available (true).
      * @return A [Flow] emitting [BleConnectionResult] lifecycle events.
      */
-    fun connect(
-        deviceId: String,
-        autoConnect: Boolean = false,
-    ): Flow<BleConnectionResult>
+    fun connect(deviceId: String, autoConnect: Boolean = false): Flow<BleConnectionResult>
 
     /**
      * Disconnects from the BLE device with the specified [deviceId].

@@ -124,7 +124,7 @@ internal class BlePeripheralImpl(
             bluetoothGatt = device.connectGatt(context, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to connect GATT for $deviceId", e)
-            val error = BleError.Unknown("Failed to connect GATT: ${e.message}", e)
+            val error = BleError.Unknown("Failed to connect GATT: ${e.message ?: "Unknown error"}", e)
             trySend(BleConnectionResult.Error(deviceId, error))
             close()
             return@callbackFlow

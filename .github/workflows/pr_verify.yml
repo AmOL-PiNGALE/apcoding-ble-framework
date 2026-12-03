@@ -47,8 +47,8 @@ jobs:
       - name: Build sample app APK
         run: ./gradlew :app:assembleDebug --console=plain
 
-  predict-release:
-    name: Predict Release
+  release-dry-run:
+    name: Release Dry Run
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 

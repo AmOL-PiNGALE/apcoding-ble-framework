@@ -1,9 +1,6 @@
 name: PR Verify
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -44,8 +41,73 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
-      - name: Build library AAR
+      - name: Build release AAR
         run: ./gradlew :framework:assembleRelease --console=plain
 
       - name: Build sample app APK
         run: ./gradlew :app:assembleDebug --console=plain
+
+  predict-release:
+    name: Predict Release
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Point local main branch at PR merge commit
+        run: git checkout -B main
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: .github/semantic-release/package-lock.json
+
+      - name: Install semantic-release dependencies
+        run: npm ci --prefix .github/semantic-release
+
+      - name: Predict next release (dry-run)
+        env:
+          SEMANTIC_RELEASE_DRY_RUN: 'true'
+        run: |
+          set -euo pipefail
+          unset GITHUB_ACTIONS
+          rm -f "$RUNNER_TEMP/release-prediction.json"
+          ./.github/semantic-release/node_modules/.bin/semantic-release --dry-run --no-ci
+
+      - name: Write PR release prediction summary
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const file = process.env.RUNNER_TEMP + "/release-prediction.json";
+            let releaseType = "No Release";
+            let predictedVersion = "No release";
+            let lastVersion = "None (no prior tag)";
+
+            if (fs.existsSync(file)) {
+              const data = JSON.parse(fs.readFileSync(file, "utf8"));
+              const typeLabels = { major: "Major", minor: "Minor", patch: "Patch" };
+              releaseType = typeLabels[data.type] || data.type || "No Release";
+              predictedVersion = data.version ? `v${data.version}` : "No release";
+              lastVersion = data.lastVersion ? `v${data.lastVersion}` : "None (no prior tag)";
+            }
+
+            const summary = [
+              "### Semantic Release Prediction",
+              "",
+              "| Field | Value |",
+              "| :--- | :--- |",
+              `| **Release Type** | ${releaseType} |`,
+              `| **Predicted Version** | \`${predictedVersion}\` |`,
+              `| **Previous Version** | \`${lastVersion}\` |`,
+              ""
+            ].join("\n");
+
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          '

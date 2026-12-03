@@ -158,7 +158,7 @@ class BleScanner(private val context: Context) {
                 Log.d(TAG, "BLE scan started successfully")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start BLE scan", e)
-                val error = BleError.Unknown("Failed to start BLE scan: ${e.message}", e)
+                val error = BleError.Unknown("Failed to start BLE scan: ${e.message ?: "Unknown error"}", e)
                 trySend(BleScanResult.ScanError(error))
                 scanCallback = null
                 close()

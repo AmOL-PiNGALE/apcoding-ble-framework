@@ -21,11 +21,7 @@ import kotlinx.coroutines.flow.Flow
  * @param deviceId The MAC address or unique device identifier.
  * @param bluetoothAdapter The system [BluetoothAdapter] instance.
  */
-class BleConnection(
-    private val context: Context,
-    val deviceId: String,
-    private val bluetoothAdapter: BluetoothAdapter?
-) {
+class BleConnection(context: Context, val deviceId: String, bluetoothAdapter: BluetoothAdapter?) {
 
     private val peripheral: BlePeripheral = BlePeripheralImpl(context, deviceId, bluetoothAdapter)
 

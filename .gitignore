@@ -31,3 +31,8 @@ vcs.xml
 
 # Local configuration file (sdk path, etc)
 local.properties
+
+# Release / semantic-release artifacts
+dist/
+node_modules/
+

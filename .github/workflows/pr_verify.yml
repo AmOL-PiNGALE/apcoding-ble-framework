@@ -1,0 +1,113 @@
+name: PR Verify
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          problem-matcher: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check formatting (Spotless)
+        run: ./gradlew spotlessCheck --console=plain
+
+      - name: Run static analysis (Detekt)
+        run: ./gradlew detekt detektDebug detektRelease detektDebugUnitTest --console=plain
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: Build release AAR
+        run: ./gradlew :framework:assembleRelease --console=plain
+
+      - name: Build sample app APK
+        run: ./gradlew :app:assembleDebug --console=plain
+
+  release-dry-run:
+    name: Release Dry Run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Point local main branch at PR merge commit
+        run: git checkout -B main
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: .github/semantic-release/package-lock.json
+
+      - name: Install semantic-release dependencies
+        run: npm ci --prefix .github/semantic-release
+
+      - name: Predict next release (dry-run)
+        env:
+          SEMANTIC_RELEASE_DRY_RUN: 'true'
+        run: |
+          set -euo pipefail
+          unset GITHUB_ACTIONS
+          rm -f "$RUNNER_TEMP/release-prediction.json"
+          ./.github/semantic-release/node_modules/.bin/semantic-release --dry-run --no-ci
+
+      - name: Write PR release prediction summary
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const file = process.env.RUNNER_TEMP + "/release-prediction.json";
+            let releaseType = "No Release";
+            let predictedVersion = "No release";
+            let lastVersion = "None (no prior tag)";
+
+            if (fs.existsSync(file)) {
+              const data = JSON.parse(fs.readFileSync(file, "utf8"));
+              const typeLabels = { major: "Major", minor: "Minor", patch: "Patch" };
+              releaseType = typeLabels[data.type] || data.type || "No Release";
+              predictedVersion = data.version ? `v${data.version}` : "No release";
+              lastVersion = data.lastVersion ? `v${data.lastVersion}` : "None (no prior tag)";
+            }
+
+            const summary = [
+              "### Semantic Release Prediction",
+              "",
+              "| Field | Value |",
+              "| :--- | :--- |",
+              `| **Release Type** | ${releaseType} |`,
+              `| **Predicted Version** | \`${predictedVersion}\` |`,
+              `| **Previous Version** | \`${lastVersion}\` |`,
+              ""
+            ].join("\n");
+
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          '

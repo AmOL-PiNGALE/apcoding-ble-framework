@@ -49,6 +49,10 @@ detekt {
 }
 
 dependencies {
+    implementation(project(":framework"))
+    implementation(rootProject.files("libs/apcoding-logger-0.1.0.aar"))
+    implementation(libs.timber)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

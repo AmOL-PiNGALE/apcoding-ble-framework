@@ -14,10 +14,11 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothProfile
 import android.content.Context
-import android.util.Log
 import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
 import com.apcoding.ble.framework.utils.BlePermissionChecker
+import com.apcoding.logger.api.APCodingLogger
+import com.apcoding.logger.api.Logger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -28,7 +29,8 @@ import kotlinx.coroutines.flow.callbackFlow
 internal class BlePeripheralImpl(
     private val context: Context,
     override val deviceId: String,
-    private val bluetoothAdapter: BluetoothAdapter?
+    private val bluetoothAdapter: BluetoothAdapter?,
+    private val logger: Logger = APCodingLogger
 ) : BlePeripheral {
 
     private val permissionChecker = BlePermissionChecker(context)
@@ -61,7 +63,7 @@ internal class BlePeripheralImpl(
         val device: BluetoothDevice = try {
             adapter.getRemoteDevice(deviceId)
         } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "Invalid Bluetooth device address: $deviceId", e)
+            logger.e(TAG, e, "Invalid Bluetooth device address: $deviceId")
             val error = BleError.DeviceNotFound("Invalid device address: $deviceId")
             trySend(BleConnectionResult.Error(deviceId, error))
             close()
@@ -72,10 +74,10 @@ internal class BlePeripheralImpl(
 
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt?, status: Int, newState: Int) {
-                Log.d(TAG, "onConnectionStateChange: status=$status, newState=$newState for $deviceId")
+                logger.d(TAG, "onConnectionStateChange: status=$status, newState=$newState for $deviceId")
 
                 if (status != BluetoothGatt.GATT_SUCCESS) {
-                    Log.e(TAG, "GATT status error: $status for $deviceId")
+                    logger.e(TAG, message = "GATT status error: $status for $deviceId")
                     val error = BleError.ConnectionFailed("GATT status error: $status")
                     trySend(BleConnectionResult.Error(deviceId, error))
                     closeGattInternal()
@@ -86,10 +88,10 @@ internal class BlePeripheralImpl(
 
                 when (newState) {
                     BluetoothProfile.STATE_CONNECTED -> {
-                        Log.d(TAG, "Connected to $deviceId, discovering services...")
+                        logger.d(TAG, "Connected to $deviceId, discovering services...")
                         val discovered = gatt?.discoverServices() ?: false
                         if (!discovered) {
-                            Log.e(TAG, "Failed to start service discovery for $deviceId")
+                            logger.e(TAG, message = "Failed to start service discovery for $deviceId")
                             val error = BleError.GattOperationFailed("Failed to start service discovery")
                             trySend(BleConnectionResult.Error(deviceId, error))
                         }
@@ -100,7 +102,7 @@ internal class BlePeripheralImpl(
                     }
 
                     BluetoothProfile.STATE_DISCONNECTED -> {
-                        Log.d(TAG, "Disconnected from $deviceId")
+                        logger.d(TAG, "Disconnected from $deviceId")
                         closeGattInternal()
                         trySend(BleConnectionResult.Disconnected(deviceId))
                         close()
@@ -110,10 +112,10 @@ internal class BlePeripheralImpl(
 
             override fun onServicesDiscovered(gatt: BluetoothGatt?, status: Int) {
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    Log.d(TAG, "Services discovered successfully for $deviceId")
+                    logger.d(TAG, "Services discovered successfully for $deviceId")
                     trySend(BleConnectionResult.Connected(deviceId))
                 } else {
-                    Log.e(TAG, "Service discovery failed with status $status for $deviceId")
+                    logger.e(TAG, message = "Service discovery failed with status $status for $deviceId")
                     val error = BleError.GattOperationFailed("Service discovery failed with status: $status")
                     trySend(BleConnectionResult.Error(deviceId, error))
                 }
@@ -123,7 +125,7 @@ internal class BlePeripheralImpl(
         try {
             bluetoothGatt = device.connectGatt(context, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to connect GATT for $deviceId", e)
+            logger.e(TAG, e, "Failed to connect GATT for $deviceId")
             val error = BleError.Unknown("Failed to connect GATT: ${e.message ?: "Unknown error"}", e)
             trySend(BleConnectionResult.Error(deviceId, error))
             close()
@@ -144,10 +146,10 @@ internal class BlePeripheralImpl(
     private fun disconnectGattInternal() {
         val gatt = bluetoothGatt ?: return
         try {
-            Log.d(TAG, "Disconnecting GATT for $deviceId")
+            logger.d(TAG, "Disconnecting GATT for $deviceId")
             gatt.disconnect()
         } catch (e: Exception) {
-            Log.e(TAG, "Error disconnecting GATT for $deviceId", e)
+            logger.e(TAG, e, "Error disconnecting GATT for $deviceId")
         }
     }
 
@@ -155,10 +157,10 @@ internal class BlePeripheralImpl(
     private fun closeGattInternal() {
         val gatt = bluetoothGatt ?: return
         try {
-            Log.d(TAG, "Closing GATT for $deviceId")
+            logger.d(TAG, "Closing GATT for $deviceId")
             gatt.close()
         } catch (e: Exception) {
-            Log.e(TAG, "Error closing GATT for $deviceId", e)
+            logger.e(TAG, e, "Error closing GATT for $deviceId")
         } finally {
             bluetoothGatt = null
         }

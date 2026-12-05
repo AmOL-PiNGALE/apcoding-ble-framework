@@ -62,10 +62,10 @@ jobs:
       - name: Point local main branch at PR merge commit
         run: git checkout -B main
 
-      - name: Set up Node.js 26
+      - name: Set up Node.js 24
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: '24'
           cache: npm
           cache-dependency-path: .github/semantic-release/package-lock.json
 
@@ -77,9 +77,13 @@ jobs:
           SEMANTIC_RELEASE_DRY_RUN: 'true'
         run: |
           set -euo pipefail
-          unset GITHUB_ACTIONS
           rm -f "$RUNNER_TEMP/release-prediction.json"
-          ./.github/semantic-release/node_modules/.bin/semantic-release --dry-run --no-ci
+          TMP_BARE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_BARE"' EXIT
+          git clone --bare --quiet . "$TMP_BARE"
+          env -u GITHUB_ACTIONS -u GITHUB_EVENT_NAME -u GITHUB_REF -u GITHUB_REF_NAME -u GITHUB_HEAD_REF -u GITHUB_BASE_REF \
+            ./.github/semantic-release/node_modules/.bin/semantic-release \
+            --dry-run --no-ci --repository-url "file://$TMP_BARE"
 
       - name: Write PR release prediction summary
         run: |

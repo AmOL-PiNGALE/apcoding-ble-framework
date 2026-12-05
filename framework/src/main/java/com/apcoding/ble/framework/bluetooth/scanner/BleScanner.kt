@@ -16,12 +16,13 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.ParcelUuid
-import android.util.Log
 import androidx.core.util.size
 import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleDevice
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
 import com.apcoding.ble.framework.utils.BlePermissionChecker
+import com.apcoding.logger.api.APCodingLogger
+import com.apcoding.logger.api.Logger
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
  */
 class BleScanner(private val context: Context) {
 
+    private val logger: Logger = APCodingLogger
     private val permissionChecker = BlePermissionChecker(context)
     private val bluetoothManager: BluetoothManager by lazy {
         context.getSystemService(BluetoothManager::class.java)
@@ -75,7 +77,7 @@ class BleScanner(private val context: Context) {
 
             val adapter = bluetoothAdapter
             if (adapter == null) {
-                Log.e(TAG, "Bluetooth adapter is unavailable on this device")
+                logger.e(TAG, message = "Bluetooth adapter is unavailable on this device")
                 val error = BleError.BluetoothUnavailable
                 trySend(BleScanResult.ScanError(error))
                 close()
@@ -83,7 +85,7 @@ class BleScanner(private val context: Context) {
             }
 
             if (!adapter.isEnabled) {
-                Log.e(TAG, "Bluetooth is disabled")
+                logger.e(TAG, message = "Bluetooth is disabled")
                 val error = BleError.BluetoothDisabled
                 trySend(BleScanResult.ScanError(error))
                 close()
@@ -92,7 +94,7 @@ class BleScanner(private val context: Context) {
 
             val scanner = adapter.bluetoothLeScanner
             if (scanner == null) {
-                Log.e(TAG, "BluetoothLeScanner is unavailable")
+                logger.e(TAG, message = "BluetoothLeScanner is unavailable")
                 val error = BleError.BluetoothUnavailable
                 trySend(BleScanResult.ScanError(error))
                 close()
@@ -111,7 +113,7 @@ class BleScanner(private val context: Context) {
                         .setServiceUuid(ParcelUuid.fromString(uuidString))
                         .build()
                 } catch (e: IllegalArgumentException) {
-                    Log.e(TAG, "Invalid service UUID format: $uuidString", e)
+                    logger.e(TAG, e, "Invalid service UUID format: $uuidString")
                     null
                 }
             }
@@ -143,7 +145,7 @@ class BleScanner(private val context: Context) {
 
                 override fun onScanFailed(errorCode: Int) {
                     val errorMessage = getScanFailedErrorMessage(errorCode)
-                    Log.e(TAG, "BLE scan failed: $errorMessage (code: $errorCode)")
+                    logger.e(TAG, message = "BLE scan failed: $errorMessage (code: $errorCode)")
                     val error = BleError.ScanFailed(errorMessage)
                     trySend(BleScanResult.ScanError(error))
                     close()
@@ -155,9 +157,9 @@ class BleScanner(private val context: Context) {
             try {
                 scanner.startScan(filters.ifEmpty { null }, settings, callback)
                 trySend(BleScanResult.ScanStarted)
-                Log.d(TAG, "BLE scan started successfully")
+                logger.d(TAG, "BLE scan started successfully")
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start BLE scan", e)
+                logger.e(TAG, e, "Failed to start BLE scan")
                 val error = BleError.Unknown("Failed to start BLE scan: ${e.message ?: "Unknown error"}", e)
                 trySend(BleScanResult.ScanError(error))
                 scanCallback = null
@@ -185,7 +187,7 @@ class BleScanner(private val context: Context) {
 
         timeoutJob = scannerScope.launch {
             delay(timeout)
-            Log.d(TAG, "Scheduled scan timeout reached after $timeout")
+            logger.d(TAG, "Scheduled scan timeout reached after $timeout")
             stopScan()
         }
     }
@@ -207,11 +209,11 @@ class BleScanner(private val context: Context) {
         var stopped = false
         try {
             bluetoothAdapter?.bluetoothLeScanner?.stopScan(callback)
-            Log.d(TAG, "BLE scan stopped successfully")
+            logger.d(TAG, "BLE scan stopped successfully")
             stopped = true
             trySend?.invoke(BleScanResult.ScanStopped)
         } catch (e: Exception) {
-            Log.e(TAG, "Error while stopping BLE scan", e)
+            logger.e(TAG, e, "Error while stopping BLE scan")
         }
         return stopped
     }

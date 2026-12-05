@@ -11,14 +11,17 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
+import com.apcoding.logger.api.APCodingLogger
+import com.apcoding.logger.api.Logger
 
 /**
  * Helper utility for checking required Bluetooth Low Energy (BLE) runtime permissions.
  */
 class BlePermissionChecker(private val context: Context) {
+
+    private val logger: Logger = APCodingLogger
 
     /**
      * Checks whether all required BLE permissions for the device's Android version are granted.
@@ -30,14 +33,14 @@ class BlePermissionChecker(private val context: Context) {
         val hasScanPermission = hasBleScanPermission()
         val hasConnectPermission = hasBleConnectPermission()
 
-        if (!hasScanPermission) Log.e(TAG, "BLUETOOTH_SCAN permission is not granted")
-        if (!hasConnectPermission) Log.e(TAG, "BLUETOOTH_CONNECT permission is not granted")
+        if (!hasScanPermission) logger.e(TAG, message = "BLUETOOTH_SCAN permission is not granted")
+        if (!hasConnectPermission) logger.e(TAG, message = "BLUETOOTH_CONNECT permission is not granted")
 
         hasScanPermission && hasConnectPermission
     } else {
         val hasLocationPermission = hasFineLocationPermission()
 
-        if (!hasLocationPermission) Log.e(TAG, "ACCESS_FINE_LOCATION permission is not granted")
+        if (!hasLocationPermission) logger.e(TAG, message = "ACCESS_FINE_LOCATION permission is not granted")
 
         hasLocationPermission
     }

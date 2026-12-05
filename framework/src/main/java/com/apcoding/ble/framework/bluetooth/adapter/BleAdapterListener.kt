@@ -13,6 +13,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import com.apcoding.logger.api.APCodingLogger
+import com.apcoding.logger.api.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Call [register] once (e.g. when the framework is initialised) and [unregister] when the
  * framework is torn down to avoid leaking the [BroadcastReceiver].
  */
-internal class BleAdapterListener(private val context: Context) {
+internal class BleAdapterListener(private val context: Context, private val logger: Logger = APCodingLogger) {
 
     private val _adapterState = MutableStateFlow(currentAdapterState())
 
@@ -32,13 +34,7 @@ internal class BleAdapterListener(private val context: Context) {
 
     private val adapterStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
-
-            val state = intent.getIntExtra(
-                BluetoothAdapter.EXTRA_STATE,
-                BluetoothAdapter.ERROR
-            )
-            _adapterState.value = state.toBleAdapterState()
+            handleAdapterStateChanged(intent)
         }
     }
 
@@ -57,6 +53,21 @@ internal class BleAdapterListener(private val context: Context) {
     // Helpers
     // ---------------------------------------------------------------------------
 
+    private fun handleAdapterStateChanged(intent: Intent?) {
+        if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+
+        val state = intent.getIntExtra(
+            BluetoothAdapter.EXTRA_STATE,
+            BluetoothAdapter.ERROR
+        )
+        val previousState = _adapterState.value
+        val newState = state.toBleAdapterState()
+        if (previousState != newState) {
+            logger.d(TAG, "Bluetooth adapter state changed: $previousState -> $newState")
+        }
+        _adapterState.value = newState
+    }
+
     private fun currentAdapterState(): BleAdapterState {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         return adapter?.state?.toBleAdapterState() ?: BleAdapterState.Unavailable
@@ -68,5 +79,9 @@ internal class BleAdapterListener(private val context: Context) {
         BluetoothAdapter.STATE_TURNING_ON -> BleAdapterState.TurningOn
         BluetoothAdapter.STATE_TURNING_OFF -> BleAdapterState.TurningOff
         else -> BleAdapterState.Unavailable
+    }
+
+    companion object {
+        private const val TAG = "BleAdapterListener"
     }
 }

@@ -23,9 +23,15 @@ android {
 }
 
 dependencies {
+    compileOnly(rootProject.files("libs/apcoding-logger-0.1.0.aar"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.process)
+
     testImplementation(libs.junit)
+    testImplementation(rootProject.files("libs/apcoding-logger-0.1.0.aar"))
+    testImplementation(libs.timber)
+
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

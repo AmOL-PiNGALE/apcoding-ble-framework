@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 const isDryRun = process.env.SEMANTIC_RELEASE_DRY_RUN === 'true';
 
 const conventionalConfig = {
@@ -7,43 +11,45 @@ const conventionalConfig = {
   },
 };
 
+const dryRunPredictionPlugin = {
+  verifyRelease(_pluginConfig, context) {
+    const { nextRelease, lastRelease } = context;
+    const outPath = path.join(
+      process.env.RUNNER_TEMP || os.tmpdir(),
+      'release-prediction.json',
+    );
+    fs.writeFileSync(
+      outPath,
+      JSON.stringify({
+        type: nextRelease.type,
+        version: nextRelease.version,
+        lastVersion: lastRelease?.version || '',
+      }),
+    );
+  },
+};
+
 const plugins = [
   ['@semantic-release/commit-analyzer', conventionalConfig],
   ['@semantic-release/release-notes-generator', conventionalConfig],
   isDryRun
-    ? [
-        '@semantic-release/exec',
-        {
-          verifyReleaseCmd:
-            'node -e "const fs=require(\'node:fs\'),os=require(\'node:os\'),path=require(\'node:path\');fs.writeFileSync(path.join(process.env.RUNNER_TEMP||os.tmpdir(),\'release-prediction.json\'),JSON.stringify({type:process.argv[1],version:process.argv[2],lastVersion:process.argv[3]}));" "${nextRelease.type}" "${nextRelease.version}" "${lastRelease.version || ""}"',
-        },
-      ]
+    ? dryRunPredictionPlugin
     : [
-        '@semantic-release/exec',
+        '@semantic-release/github',
         {
-          prepareCmd:
-            'mkdir -p dist && ./gradlew :framework:assembleRelease --console=plain && cp framework/build/outputs/aar/framework-release.aar "dist/apcoding-ble-framework-${nextRelease.version}.aar"',
+          assets: [
+            {
+              path: 'framework/build/outputs/aar/framework-release.aar',
+              name: 'apcoding-ble-framework-${nextRelease.version}.aar',
+              label: 'APCoding BLE Framework AAR',
+            },
+          ],
         },
       ],
 ];
 
-if (!isDryRun) {
-  plugins.push([
-    '@semantic-release/github',
-    {
-      assets: [
-        {
-          path: 'dist/*.aar',
-          label: 'APCoding BLE Framework AAR',
-        },
-      ],
-    },
-  ]);
-}
-
 export default {
   branches: ['main'],
   tagFormat: 'v${version}',
-  ...(isDryRun ? { repositoryUrl: `file://${process.cwd()}` } : {}),
   plugins,
 };

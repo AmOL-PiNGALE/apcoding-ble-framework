@@ -30,10 +30,10 @@ interface BleConnectionCoordinator {
      * Starts scanning for BLE devices matching the optional [serviceUUIDs].
      *
      * @param serviceUUIDs Optional list of service UUID strings to filter discovered devices.
-     * @param timeout Duration after which scanning stops automatically. Default is 10 seconds.
+     * @param timeout Duration after which scanning stops automatically. Default is 30 seconds.
      * @return A [Flow] emitting [BleScanResult] events during the scan session.
      */
-    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 10.seconds): Flow<BleScanResult>
+    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 30.seconds): Flow<BleScanResult>
 
     /**
      * Stops the currently active BLE scan manually.

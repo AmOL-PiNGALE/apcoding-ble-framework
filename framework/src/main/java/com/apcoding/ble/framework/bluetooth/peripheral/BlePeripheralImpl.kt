@@ -38,8 +38,7 @@ internal class BlePeripheralImpl(
 
     @SuppressLint("MissingPermission")
     override fun connectGatt(autoConnect: Boolean): Flow<BleConnectionResult> = callbackFlow {
-        if (!permissionChecker.checkAllRequiredPermission()) {
-            val error = BleError.PermissionDenied
+        permissionChecker.checkConnectPermissionError()?.let { error ->
             trySend(BleConnectionResult.Error(deviceId, error))
             close()
             return@callbackFlow

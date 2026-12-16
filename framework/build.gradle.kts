@@ -29,6 +29,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
     testImplementation(rootProject.files("libs/apcoding-logger-0.1.0.aar"))
     testImplementation(libs.timber)
 

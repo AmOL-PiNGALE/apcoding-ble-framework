@@ -25,11 +25,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 
-class BleConnectionManager(private val context: Context) {
+internal class BleConnectionManager(private val context: Context) {
 
     private val logger: Logger = APCodingLogger
     private val bleAdapterListener = BleAdapterListener(context)
-    private val bleScanner = BleScanner(context)
+
+    val adapterState: StateFlow<BleAdapterState> = bleAdapterListener.adapterState
+
+    private val bleScanner = BleScanner(context, adapterState = adapterState, logger = logger)
 
     private val bluetoothManager: BluetoothManager? by lazy {
         context.getSystemService(BluetoothManager::class.java)
@@ -39,8 +42,6 @@ class BleConnectionManager(private val context: Context) {
 
     private val activeConnections = ConcurrentHashMap<String, BleConnection>()
 
-    val adapterState: StateFlow<BleAdapterState> = bleAdapterListener.adapterState
-
     fun registerAdapterListener() {
         bleAdapterListener.register()
     }
@@ -49,22 +50,8 @@ class BleConnectionManager(private val context: Context) {
         bleAdapterListener.unregister()
     }
 
-    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 10.seconds): Flow<BleScanResult> {
-        when (val state = adapterState.value) {
-            BleAdapterState.Unavailable -> {
-                logger.e(TAG, message = "Cannot start BLE scan: Bluetooth adapter is unavailable")
-                return flowOf(BleScanResult.ScanError(BleError.BluetoothUnavailable))
-            }
-
-            BleAdapterState.Off, BleAdapterState.TurningOn, BleAdapterState.TurningOff -> {
-                logger.e(TAG, message = "Cannot start BLE scan: Bluetooth adapter is not enabled ($state)")
-                return flowOf(BleScanResult.ScanError(BleError.BluetoothDisabled))
-            }
-
-            BleAdapterState.On -> { /* proceed */ }
-        }
-        return bleScanner.startScan(serviceUUIDs, timeout)
-    }
+    fun startScan(serviceUUIDs: List<String> = emptyList(), timeout: Duration = 30.seconds): Flow<BleScanResult> =
+        bleScanner.startScan(serviceUUIDs, timeout)
 
     fun stopScan() {
         bleScanner.stopScan()

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Low-level platform interface wrapping Android Bluetooth GATT peripheral operations.
  */
-interface BlePeripheral {
+internal interface BlePeripheral {
 
     /** The MAC address or unique device identifier. */
     val deviceId: String

@@ -7,12 +7,9 @@
 
 package com.apcoding.ble.framework.bluetooth.models
 
-import android.bluetooth.BluetoothDevice
-
 /**
  * Represents a discovered Bluetooth Low Energy (BLE) device with its scan record details.
  *
- * @property device The underlying Android [BluetoothDevice].
  * @property name The advertised device name or device name, or null if unadvertised.
  * @property address The MAC address or unique identifier of the device.
  * @property rssi The Received Signal Strength Indicator in dBm.
@@ -23,7 +20,6 @@ import android.bluetooth.BluetoothDevice
  * @property rawScanRecord Raw advertisement bytes payload, or null if unavailable.
  */
 data class BleDevice(
-    val device: BluetoothDevice,
     val name: String?,
     val address: String,
     val rssi: Int,

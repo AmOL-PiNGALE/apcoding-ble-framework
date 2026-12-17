@@ -7,10 +7,6 @@
 
 package com.apcoding.ble.framework.api
 
-import android.content.Context
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
 import com.apcoding.ble.framework.bluetooth.adapter.BleAdapterState
 import com.apcoding.ble.framework.bluetooth.connection.BleConnectionManager
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
@@ -20,43 +16,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Internal implementation of [BleConnectionCoordinator] that self-registers against
- * the process lifecycle ([ProcessLifecycleOwner]) to manage system Bluetooth receiver registration
- * and clean up active device connections on process destruction.
- *
- * @param context The application or component [Context].
+ * Internal implementation of [BleConnectionCoordinator] that owns system Bluetooth adapter listener
+ * registration and delegates lifecycle management to [BleConnectionManager].
  */
-internal class BleConnectionCoordinatorImpl(context: Context) :
-    BleConnectionCoordinator,
-    DefaultLifecycleObserver {
-
-    private val bleConnectionManager = BleConnectionManager(context)
+internal class BleConnectionCoordinatorImpl(private val bleConnectionManager: BleConnectionManager) :
+    BleConnectionCoordinator {
 
     override val adapterState: StateFlow<BleAdapterState>
         get() = bleConnectionManager.adapterState
 
     init {
-        // Self-register against the process lifecycle — no consumer boilerplate needed.
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-    }
-
-    // ---------------------------------------------------------------------------
-    // Process lifecycle — drives internal register / unregister automatically
-    // ---------------------------------------------------------------------------
-
-    override fun onCreate(owner: LifecycleOwner) {
         bleConnectionManager.registerAdapterListener()
     }
-
-    override fun onDestroy(owner: LifecycleOwner) {
-        bleConnectionManager.disconnectAll()
-        bleConnectionManager.unregisterAdapterListener()
-        ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
-    }
-
-    // ---------------------------------------------------------------------------
-    // Public API
-    // ---------------------------------------------------------------------------
 
     override fun startScan(serviceUUIDs: List<String>, timeout: Duration): Flow<BleScanResult> =
         bleConnectionManager.startScan(serviceUUIDs, timeout)
@@ -65,8 +36,8 @@ internal class BleConnectionCoordinatorImpl(context: Context) :
         bleConnectionManager.stopScan()
     }
 
-    override fun connect(deviceId: String, autoConnect: Boolean): Flow<BleConnectionResult> =
-        bleConnectionManager.connect(deviceId, autoConnect)
+    override fun connect(deviceId: String, timeout: Duration): Flow<BleConnectionResult> =
+        bleConnectionManager.connect(deviceId, timeout)
 
     override fun disconnect(deviceId: String) {
         bleConnectionManager.disconnect(deviceId)
@@ -74,5 +45,9 @@ internal class BleConnectionCoordinatorImpl(context: Context) :
 
     override fun disconnectAll() {
         bleConnectionManager.disconnectAll()
+    }
+
+    override fun release() {
+        bleConnectionManager.release()
     }
 }

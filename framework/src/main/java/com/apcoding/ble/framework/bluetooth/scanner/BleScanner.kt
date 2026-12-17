@@ -7,12 +7,10 @@
 
 package com.apcoding.ble.framework.bluetooth.scanner
 
-import android.content.Context
 import com.apcoding.ble.framework.bluetooth.adapter.BleAdapterState
 import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleDevice
 import com.apcoding.ble.framework.bluetooth.models.BleScanResult
-import com.apcoding.ble.framework.utils.BlePermissionChecker
 import com.apcoding.ble.framework.utils.PermissionChecker
 import com.apcoding.logger.api.APCodingLogger
 import com.apcoding.logger.api.Logger
@@ -44,17 +42,6 @@ internal class BleScanner(
     private val adapterState: StateFlow<BleAdapterState>? = null,
     private val logger: Logger = APCodingLogger
 ) {
-
-    constructor(
-        context: Context,
-        adapterState: StateFlow<BleAdapterState>? = null,
-        logger: Logger = APCodingLogger
-    ) : this(
-        scanEngine = AndroidBleScanEngine(context, logger),
-        permissionChecker = BlePermissionChecker(context, logger),
-        adapterState = adapterState,
-        logger = logger
-    )
 
     private val activeSession = AtomicReference<ScanSession?>(null)
     private val startScanMutex = Mutex()

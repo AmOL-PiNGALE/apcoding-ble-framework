@@ -7,36 +7,35 @@
 
 package com.apcoding.ble.framework.bluetooth.connection
 
-import android.bluetooth.BluetoothAdapter
-import android.content.Context
+import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
 import com.apcoding.ble.framework.bluetooth.peripheral.BlePeripheral
-import com.apcoding.ble.framework.bluetooth.peripheral.BlePeripheralImpl
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Manages the connection session for an individual BLE device, interacting with [BlePeripheral].
- *
- * @param context The application or component [Context].
- * @param deviceId The MAC address or unique device identifier.
- * @param bluetoothAdapter The system [BluetoothAdapter] instance.
  */
-internal class BleConnection(context: Context, val deviceId: String, bluetoothAdapter: BluetoothAdapter?) {
+internal class BleConnection(private val peripheral: BlePeripheral) {
 
-    private val peripheral: BlePeripheral = BlePeripheralImpl(context, deviceId, bluetoothAdapter)
+    fun interface Factory {
+        fun create(deviceId: String): BleConnection
+    }
+
+    val deviceId: String
+        get() = peripheral.deviceId
 
     /**
      * Connects to the peripheral device and returns a [Flow] emitting [BleConnectionResult] updates.
-     *
-     * @param autoConnect Whether to directly connect (false) or automatically connect when device becomes available (true).
-     * @return A [Flow] emitting connection lifecycle events.
      */
-    fun connect(autoConnect: Boolean = false): Flow<BleConnectionResult> = peripheral.connectGatt(autoConnect)
+    fun connect(timeout: Duration = 10.seconds, onTerminated: () -> Unit = {}): Flow<BleConnectionResult> =
+        peripheral.connectGatt(timeout, onTerminated)
 
     /**
-     * Disconnects and terminates the connection to the peripheral device.
+     * Disconnects and terminates the connection to the peripheral device idempotently.
      */
-    fun disconnect() {
-        peripheral.disconnectGatt()
+    fun disconnect(error: BleError? = null) {
+        peripheral.disconnectGatt(error)
     }
 }

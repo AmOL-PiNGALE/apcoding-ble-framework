@@ -7,11 +7,14 @@
 
 package com.apcoding.ble.framework.bluetooth.peripheral
 
+import com.apcoding.ble.framework.bluetooth.errors.BleError
 import com.apcoding.ble.framework.bluetooth.models.BleConnectionResult
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Low-level platform interface wrapping Android Bluetooth GATT peripheral operations.
+ * Low-level platform interface wrapping Bluetooth GATT peripheral connection lifecycle operations.
  */
 internal interface BlePeripheral {
 
@@ -21,13 +24,16 @@ internal interface BlePeripheral {
     /**
      * Connects to the GATT server on the peripheral device.
      *
-     * @param autoConnect Whether to directly connect (false) or automatically connect when device becomes available (true).
+     * @param timeout Connection timeout duration.
+     * @param onTerminated Callback invoked once when the connection session terminates.
      * @return A [Flow] emitting [BleConnectionResult] updates.
      */
-    fun connectGatt(autoConnect: Boolean = false): Flow<BleConnectionResult>
+    fun connectGatt(timeout: Duration = 10.seconds, onTerminated: () -> Unit = {}): Flow<BleConnectionResult>
 
     /**
-     * Disconnects and closes the GATT connection.
+     * Disconnects and closes the GATT connection idempotently.
+     *
+     * @param error Optional terminal [BleError] to emit instead of [BleConnectionResult.Disconnected].
      */
-    fun disconnectGatt()
+    fun disconnectGatt(error: BleError? = null)
 }

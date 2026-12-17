@@ -16,7 +16,10 @@ import com.apcoding.logger.api.APCodingLogger
 object BleFramework {
 
     /**
-     * Creates and returns a process-lifecycle-aware [BleConnectionCoordinator] instance.
+     * Creates and returns a [BleConnectionCoordinator] instance.
+     *
+     * Call [BleConnectionCoordinator.release] when the coordinator is no longer needed to stop
+     * active scans, close GATT connections, and unregister system Bluetooth listeners.
      *
      * @param context The application or component [Context].
      * @param loggingConfig Optional logging flags to enable/disable logging and file output.
@@ -25,7 +28,7 @@ object BleFramework {
     fun create(context: Context, loggingConfig: BleLoggingConfig = BleLoggingConfig()): BleConnectionCoordinator {
         val appContext = context.applicationContext
         APCodingLogger.initialize(appContext, loggingConfig.toLoggerConfig())
-        return BleConnectionCoordinatorImpl(appContext)
+        return BleFrameworkComponent(appContext).createCoordinator()
     }
 
     /**

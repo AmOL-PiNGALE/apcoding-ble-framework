@@ -15,6 +15,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.apcoding.logger.api.APCodingLogger
 import com.apcoding.logger.api.Logger
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,12 +26,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * Call [register] once (e.g. when the framework is initialised) and [unregister] when the
  * framework is torn down to avoid leaking the [BroadcastReceiver].
  */
-internal class BleAdapterListener(private val context: Context, private val logger: Logger = APCodingLogger) {
+internal class BleAdapterListener(private val context: Context, private val logger: Logger = APCodingLogger) :
+    BleAdapterMonitor {
 
+    private val isRegistered = AtomicBoolean(false)
     private val _adapterState = MutableStateFlow(currentAdapterState())
 
     /** Emits the current [BleAdapterState] and every subsequent change. */
-    val adapterState: StateFlow<BleAdapterState> = _adapterState.asStateFlow()
+    override val adapterState: StateFlow<BleAdapterState> = _adapterState.asStateFlow()
 
     private val adapterStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -38,14 +41,21 @@ internal class BleAdapterListener(private val context: Context, private val logg
         }
     }
 
-    /** Registers the receiver. Must be paired with an [unregister] call. */
-    fun register() {
+    /** Registers the receiver idempotently. Must be paired with an [unregister] call. */
+    override fun register() {
+        if (!isRegistered.compareAndSet(false, true)) return
         val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
-        context.registerReceiver(adapterStateReceiver, filter)
+        try {
+            context.registerReceiver(adapterStateReceiver, filter)
+        } catch (e: Throwable) {
+            isRegistered.set(false)
+            throw e
+        }
     }
 
-    /** Unregisters the receiver. Safe to call even if [register] was never called. */
-    fun unregister() {
+    /** Unregisters the receiver idempotently. Safe to call even if [register] was never called. */
+    override fun unregister() {
+        if (!isRegistered.compareAndSet(true, false)) return
         runCatching { context.unregisterReceiver(adapterStateReceiver) }
     }
 

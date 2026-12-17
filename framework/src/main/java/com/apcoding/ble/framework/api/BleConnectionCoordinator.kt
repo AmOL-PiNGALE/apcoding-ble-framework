@@ -44,10 +44,10 @@ interface BleConnectionCoordinator {
      * Connects to a BLE device with the specified [deviceId] (MAC address).
      *
      * @param deviceId The MAC address or unique identifier of the BLE device.
-     * @param autoConnect Whether to connect directly (false) or automatically connect when available (true).
+     * @param timeout Duration after which the connection attempt times out. Default is 10 seconds.
      * @return A [Flow] emitting [BleConnectionResult] lifecycle events.
      */
-    fun connect(deviceId: String, autoConnect: Boolean = false): Flow<BleConnectionResult>
+    fun connect(deviceId: String, timeout: Duration = 10.seconds): Flow<BleConnectionResult>
 
     /**
      * Disconnects from the BLE device with the specified [deviceId].
@@ -60,4 +60,13 @@ interface BleConnectionCoordinator {
      * Disconnects all active BLE device connections.
      */
     fun disconnectAll()
+
+    /**
+     * Releases coordinator resources by stopping active scans, disconnecting and closing all
+     * active GATT connections, and unregistering system Bluetooth adapter state listeners.
+     *
+     * Safe to call multiple times. After [release] is called, new scan and connection requests
+     * fail cleanly.
+     */
+    fun release()
 }
